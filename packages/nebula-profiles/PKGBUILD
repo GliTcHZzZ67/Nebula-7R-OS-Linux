@@ -1,0 +1,106 @@
+pkgbase=nebula-profiles
+pkgname=(
+  'nebula-profile-niri'
+  'nebula-profile-hyprland'
+  'nebula-profile-kde'
+  'nebula-profile-xfce'
+  'nebula-profile-lxde'
+  'nebula-profile-i3'
+  'nebula-dm-sddm'
+  'nebula-dm-lightdm'
+  'nebula-dm-ly'
+  'nebula-dm-greetd'
+  'nebula-gpu-mesa'
+  'nebula-gpu-nvidia-hybrid'
+)
+pkgver=1.0
+pkgrel=5
+arch=('x86_64')
+license=('MIT')
+install=nebula-dm.install
+
+_seatd_svc() {
+  install -Dm644 /dev/stdin "$pkgdir/etc/dinit.d/seatd" << "EOF"
+type = process
+command = /usr/bin/seatd -g video
+depends-on = early-boot
+restart = true
+EOF
+}
+
+package_nebula-profile-niri() {
+  pkgdesc="Nebula 7R OS Niri profile"
+  depends=('niri' 'waybar' 'foot' 'fuzzel' 'seatd' 'pipewire' 'wireplumber' 'xdg-desktop-portal-gnome')
+  _seatd_svc
+}
+package_nebula-profile-hyprland() {
+  pkgdesc="Nebula 7R OS Hyprland profile"
+  depends=('hyprland' 'waybar' 'kitty' 'wofi' 'seatd' 'pipewire' 'wireplumber' 'xdg-desktop-portal-hyprland')
+  _seatd_svc
+}
+package_nebula-profile-kde() {
+  pkgdesc="Nebula 7R OS KDE Plasma profile"
+  depends=('plasma-desktop' 'konsole' 'dolphin' 'pipewire' 'wireplumber' 'xdg-desktop-portal-kde')
+}
+package_nebula-profile-xfce() {
+  pkgdesc="Nebula 7R OS XFCE profile"
+  depends=('xfce4' 'xfce4-goodies' 'xorg-server' 'pipewire' 'wireplumber')
+}
+package_nebula-profile-lxde() {
+  pkgdesc="Nebula 7R OS LXDE profile"
+  depends=('lxde-common' 'openbox' 'lxpanel' 'pcmanfm' 'xorg-server')
+}
+package_nebula-profile-i3() {
+  pkgdesc="Nebula 7R OS i3 profile"
+  depends=('i3-wm' 'i3status' 'dmenu' 'xorg-server' 'xorg-xinit' 'kitty')
+}
+
+package_nebula-dm-sddm() {
+  pkgdesc="SDDM Display Manager for Nebula 7R OS"
+  depends=('sddm')
+  install -Dm644 /dev/stdin "$pkgdir/etc/dinit.d/sddm" << "EOF"
+type = process
+command = /usr/bin/sddm
+depends-on = dbus
+restart = true
+EOF
+}
+package_nebula-dm-lightdm() {
+  pkgdesc="LightDM Display Manager for Nebula 7R OS"
+  depends=('lightdm' 'lightdm-gtk-greeter')
+  install -Dm644 /dev/stdin "$pkgdir/etc/dinit.d/lightdm" << "EOF"
+type = process
+command = /usr/bin/lightdm
+depends-on = dbus
+restart = true
+EOF
+}
+package_nebula-dm-ly() {
+  pkgdesc="Ly Display Manager for Nebula 7R OS"
+  depends=('ly')
+  install -Dm644 /dev/stdin "$pkgdir/etc/dinit.d/ly" << "EOF"
+type = process
+command = /usr/bin/ly
+depends-on = early-boot
+restart = true
+EOF
+}
+package_nebula-dm-greetd() {
+  pkgdesc="greetd + tuigreet Display Manager for Nebula 7R OS"
+  depends=('greetd' 'greetd-tuigreet')
+  install -Dm644 /dev/stdin "$pkgdir/etc/dinit.d/greetd" << "EOF"
+type = process
+command = /usr/bin/greetd
+depends-on = early-boot
+restart = true
+EOF
+}
+
+package_nebula-gpu-mesa() {
+  pkgdesc="Mesa GPU drivers for Nebula 7R OS"
+  depends=('mesa' 'vulkan-radeon' 'vulkan-intel')
+}
+package_nebula-gpu-nvidia-hybrid() {
+  pkgdesc="NVIDIA + Hybrid PRIME drivers for Nebula 7R OS"
+  depends=('nvidia-dkms' 'nvidia-utils' 'mesa' 'vulkan-radeon')
+}

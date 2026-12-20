@@ -1,0 +1,17 @@
+post_install() {
+  mkdir -p /etc/dinit.d/boot.d
+  for dm in sddm lightdm ly greetd; do
+    if [ -f "/etc/dinit.d/$dm" ]; then
+      if [ "$dm" = "ly" ] || [ "$dm" = "greetd" ]; then
+        rm -f /etc/dinit.d/boot.d/getty-tty1
+      fi
+      ln -sf "../$dm" "/etc/dinit.d/boot.d/$dm"
+    fi
+  done
+  if [ -f /etc/dinit.d/seatd ]; then
+    ln -sf ../seatd /etc/dinit.d/boot.d/seatd
+  fi
+}
+post_upgrade() {
+  post_install
+}

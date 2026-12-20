@@ -1,0 +1,14 @@
+{
+  "logo": {
+    "type": "file",
+    "source": "/etc/fastfetch/nebula7r.txt",
+    "color": { "1": "cyan", "2": "blue" },
+    "padding": { "top": 1, "left": 2, "right": 3 }
+  },
+  "modules": [
+    "title", "separator", "os", "host", "kernel", "uptime",
+    "packages", "shell", "display", "wm", "theme", "icons",
+    "cursor", "terminal", "terminalfont", "cpu", "gpu",
+    "memory", "swap", "disk", "localip", "battery", "locale"
+  ]
+}

@@ -1,0 +1,51 @@
+name: Build Nebula 7R Pacman Repository
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-packages:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup build environment
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm base-devel cmake ninja git rust cargo
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+          mkdir -p /repo && chown -R builder:builder /repo "$GITHUB_WORKSPACE"
+
+      - name: Build packages & bundle dependencies
+        run: |
+          su - builder -c "
+            cd '$GITHUB_WORKSPACE/packages/fastfetch' && makepkg -s --noconfirm && cp *.pkg.tar.zst /repo/
+            cd '$GITHUB_WORKSPACE/packages/nebula-profiles' && makepkg -d --noconfirm && cp *.pkg.tar.zst /repo/
+          "
+          pacman -Sw --noconfirm --cachedir /repo \
+            niri waybar foot fuzzel seatd pipewire wireplumber xdg-desktop-portal-gnome \
+            hyprland kitty wofi xdg-desktop-portal-hyprland \
+            plasma-desktop konsole dolphin xdg-desktop-portal-kde \
+            xfce4 xfce4-goodies xorg-server xorg-xinit \
+            lxde-common openbox lxpanel pcmanfm \
+            i3-wm i3status dmenu \
+            sddm lightdm lightdm-gtk-greeter ly greetd greetd-tuigreet \
+            mesa vulkan-radeon vulkan-intel nvidia-dkms nvidia-utils
+          repo-add /repo/nebula7r.db.tar.gz /repo/*.pkg.tar.zst
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: repo-x86_64
+          name: Nebula 7R OS x86_64 Repository
+          files: /repo/*
+          overwrite: true
