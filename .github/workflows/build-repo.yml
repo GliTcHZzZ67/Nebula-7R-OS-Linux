@@ -30,6 +30,7 @@ jobs:
           su - builder -c "
             cd '$GITHUB_WORKSPACE/packages/fastfetch' && makepkg -s --noconfirm && cp *.pkg.tar.zst /repo/
             cd '$GITHUB_WORKSPACE/packages/nebula-profiles' && makepkg -d --noconfirm && cp *.pkg.tar.zst /repo/
+            cd '$GITHUB_WORKSPACE/packages/ani-cli' && makepkg -s --noconfirm && cp *.pkg.tar.zst /repo/
           "
           repo-add /repo/nebula7r.db.tar.gz /repo/*.pkg.tar.zst
 
@@ -39,4 +40,4 @@ jobs:
           tag_name: repo-x86_64
           name: Nebula 7R OS x86_64 Repository
           files: /repo/*
-          overwrite: true
+          overwrite_files: true

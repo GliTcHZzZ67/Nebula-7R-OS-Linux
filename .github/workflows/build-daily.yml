@@ -1,0 +1,89 @@
+name: Build Nebula 7R daily repositories
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - .github/workflows/build-daily.yml
+      - packages/ani-cli/PKGBUILD
+      - .github/workflows/build-repo.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-daily-repositories:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Refresh package databases
+        run: pacman -Sy --noconfirm
+
+      - name: Download CLI, shell, system, and terminal media packages
+        run: |
+          mkdir -p /repo-daily
+          pacman -Sw --noconfirm --cachedir /repo-daily \
+            mpv aria2 yt-dlp ffmpeg git curl wget openssh tmux zsh starship \
+            ripgrep fd fzf bat eza zoxide jq tree rsync btop htop ncdu lsof \
+            usbutils pciutils smartmontools brightnessctl playerctl neovim vim \
+            nano python nodejs npm unzip zip 7zip unrar ntfs-3g exfatprogs \
+            dosfstools networkmanager bluez bluez-utils
+
+      - name: Download everyday GUI, browser, and font packages
+        run: |
+          mkdir -p /repo-gui
+          pacman -Sw --noconfirm --cachedir /repo-gui \
+            firefox vlc thunar gvfs gvfs-mtp blueman nm-connection-editor \
+            pavucontrol grim slurp wl-clipboard imv zathura zathura-pdf-mupdf \
+            noto-fonts noto-fonts-emoji ttf-jetbrains-mono-nerd
+
+      - name: Build repository databases and check asset limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          for repo in daily gui; do
+            dir="/repo-${repo}"
+            packages=("$dir"/*.pkg.tar.zst)
+            if (( ${#packages[@]} == 0 )); then
+              echo "No package archives found in $dir." >&2
+              exit 1
+            fi
+            repo-add "$dir/nebula7r-${repo}.db.tar.gz" "${packages[@]}"
+            # The .files index is optional for pacman clients and consumes release asset slots.
+            for index in "$dir/nebula7r-${repo}.files" "$dir/nebula7r-${repo}.files.tar.gz"; do
+              if [[ -e "$index" || -L "$index" ]]; then
+                unlink "$index"
+              fi
+            done
+            assets=("$dir"/*)
+            count=${#assets[@]}
+            echo "$repo: ${#packages[@]} package archives, $count release assets."
+            if (( count >= 950 )); then
+              echo "$repo repository has $count assets; expected fewer than 950." >&2
+              exit 1
+            fi
+          done
+
+      - name: Publish daily CLI repository
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: repo-daily-x86_64
+          name: Nebula 7R daily CLI and system repository (x86_64)
+          target_commitish: ${{ github.sha }}
+          files: /repo-daily/*
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish daily GUI repository
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: repo-gui-x86_64
+          name: Nebula 7R daily GUI repository (x86_64)
+          target_commitish: ${{ github.sha }}
+          files: /repo-gui/*
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,21 @@
+pkgname=ani-cli
+pkgver=5.2
+pkgrel=1
+pkgdesc='A command-line anime browser and streaming tool'
+arch=('any')
+url='https://github.com/pystardust/ani-cli'
+license=('GPL-3.0-or-later')
+depends=('mpv' 'curl' 'fzf' 'aria2' 'yt-dlp')
+makedepends=('git')
+source=('ani-cli::git+https://github.com/pystardust/ani-cli.git')
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/ani-cli"
+  git describe --tags --long | sed 's/^v//;s/-/.r/;s/-/./'
+}
+
+package() {
+  cd "$srcdir/ani-cli"
+  install -Dm755 ani-cli "$pkgdir/usr/bin/ani-cli"
+}
