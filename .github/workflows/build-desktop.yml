@@ -1,0 +1,61 @@
+name: Build desktop binary repository
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/build-desktop.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Refresh package databases
+        run: pacman -Sy --noconfirm
+
+      - name: Download desktop packages and dependencies
+        run: |
+          mkdir -p /repo-desktop
+          pacman -Sw --noconfirm --cachedir /repo-desktop \
+            niri waybar foot fuzzel seatd pipewire wireplumber \
+            xdg-desktop-portal-gnome hyprland kitty wofi \
+            xdg-desktop-portal-hyprland xfce4 xfce4-goodies \
+            xorg-server xorg-xinit lxde-common openbox lxpanel pcmanfm \
+            i3-wm i3status dmenu sddm lightdm lightdm-gtk-greeter \
+            ly greetd greetd-tuigreet mesa vulkan-radeon vulkan-intel \
+            ttf-dejavu
+
+      - name: Create repository database and check release asset limit
+        run: |
+          shopt -s nullglob
+          packages=(/repo-desktop/*.pkg.tar.zst)
+          if (( ${#packages[@]} == 0 )); then
+            echo 'No package archives were downloaded.' >&2
+            exit 1
+          fi
+          repo-add /repo-desktop/nebula7r-desktop.db.tar.gz "${packages[@]}"
+          assets=(/repo-desktop/*)
+          count=${#assets[@]}
+          echo "Prepared ${#packages[@]} package archives and $count release assets."
+          if (( count >= 1000 )); then
+            echo "Release has $count assets; GitHub Releases allows fewer than 1,000." >&2
+            exit 1
+          fi
+
+      - name: Publish desktop repository release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: repo-desktop-x86_64
+          name: Nebula 7R desktop binary repository (x86_64)
+          target_commitish: ${{ github.sha }}
+          files: /repo-desktop/*
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
