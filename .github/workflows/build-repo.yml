@@ -32,8 +32,6 @@ jobs:
             cd '$GITHUB_WORKSPACE/packages/nebula-profiles' && makepkg -d --noconfirm && cp *.pkg.tar.zst /repo/
           "
           repo-add /repo/nebula7r.db.tar.gz /repo/*.pkg.tar.zst
-          cp /repo/nebula7r.db.tar.gz /repo/nebula7r.db
-          cp /repo/nebula7r.files.tar.gz /repo/nebula7r.files
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
