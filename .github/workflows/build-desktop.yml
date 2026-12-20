@@ -41,6 +41,12 @@ jobs:
             exit 1
           fi
           repo-add /repo-desktop/nebula7r-desktop.db.tar.gz "${packages[@]}"
+          # Clients need the package database, not repo-add's optional files index.
+          for index in /repo-desktop/nebula7r-desktop.files /repo-desktop/nebula7r-desktop.files.tar.gz; do
+            if [[ -e "$index" || -L "$index" ]]; then
+              unlink "$index"
+            fi
+          done
           assets=(/repo-desktop/*)
           count=${#assets[@]}
           echo "Prepared ${#packages[@]} package archives and $count release assets."
